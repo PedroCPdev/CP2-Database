@@ -1,0 +1,934 @@
+{% extends "base.html" %} {% block title %}The Grand Tech Gala — Checkpoint 2{%
+endblock %} {% block extra_head %}
+<style>
+  .page-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .page-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .challenge-header {
+    padding: 2rem 0 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .challenge-header h1 {
+    font-size: 1.8rem;
+    font-family: var(--mono);
+    line-height: 1.2;
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .challenge-header p {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  /* ── Painel de Controle ── */
+  .control-panel {
+    position: sticky;
+    top: 72px;
+  }
+
+  .panel-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .panel-section h3 {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Estória */
+  .story-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.7;
+    font-style: italic;
+    margin-bottom: 1.25rem;
+  }
+
+  .story-box strong {
+    color: var(--text);
+    font-style: normal;
+  }
+
+  /* Regras de Negócio */
+  .rule {
+    display: flex;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    line-height: 1.5;
+  }
+
+  .rule::before {
+    content: "▸";
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .rule code {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    background: var(--bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent2);
+  }
+
+  /* Form */
+  .form-grid {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .btn-execute {
+    width: 100%;
+    justify-content: center;
+    margin-top: 1rem;
+    padding: 0.85rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* Stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    text-align: center;
+  }
+
+  .stat-box .stat-val {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-box .stat-lbl {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .stat-waitlist {
+    color: #fdba74;
+  }
+  .stat-confirm {
+    color: var(--green);
+  }
+
+  /* ── Área principal ── */
+  .main-area h2 {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.25rem;
+  }
+
+  .tab {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .tab:hover {
+    color: var(--text);
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-pane {
+    display: none;
+  }
+  .tab-pane.active {
+    display: block;
+  }
+
+  /* Cursor explícito display */
+  .plsql-preview {
+    background: #080810;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    color: #cdd6f4;
+  }
+
+  .plsql-preview .kw {
+    color: #cba6f7;
+  } /* keywords */
+  .plsql-preview .id {
+    color: #89dceb;
+  } /* identifiers */
+  .plsql-preview .str {
+    color: #a6e3a1;
+  } /* strings */
+  .plsql-preview .cm {
+    color: #585b70;
+  } /* comments */
+  .plsql-preview .op {
+    color: #f38ba8;
+  } /* operators */
+  .plsql-preview .num {
+    color: #fab387;
+  } /* numbers */
+
+  /* Resultado */
+  #resultado-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-top: 1rem;
+    display: none;
+  }
+
+  #resultado-box.show {
+    display: block;
+  }
+
+  .resultado-titulo {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .resultado-titulo.success {
+    color: var(--green);
+  }
+  .resultado-titulo.error {
+    color: var(--red);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }
+
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: var(--red);
+  }
+
+  .btn-cancel-row {
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    border-radius: 4px;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: transparent;
+    color: #f87171;
+    cursor: pointer;
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-cancel-row:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: var(--red);
+  }
+
+  .btn-cancel-row:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .empty-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* Log pills */
+  .log-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .log-entry:last-child {
+    border-bottom: none;
+  }
+
+  .log-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .log-data {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="container">
+  <!-- Header -->
+  <div class="challenge-header">
+    <span class="badge badge-accent">PROCESSO AUTOMATIZADO</span>
+    <h1>The Grand Tech Gala</h1>
+    <p>Gerenciamento Inteligente de Fila de Espera</p>
+  </div>
+
+  <div class="page-grid">
+    <aside class="control-panel">
+      <div class="panel-section">
+        <h3>Situação Atual</h3>
+        {% set waitlist_count = inscricoes |
+        selectattr("status","eq","WAITLIST") | list | length %} {% set
+        confirm_count = inscricoes | selectattr("status","eq","CONFIRMADO") |
+        list | length %}
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val stat-waitlist" id="cnt-waitlist">
+              {{ waitlist_count }}
+            </div>
+            <div class="stat-lbl">Na Fila</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val stat-confirm" id="cnt-confirm">
+              {{ confirm_count }}
+            </div>
+            <div class="stat-lbl">Confirmados</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulário de Execução -->
+      <div class="panel-section">
+        <h3>Executar Motor PL/SQL</h3>
+        <div class="form-grid">
+          <div class="input-group">
+            <label>ID do Evento</label>
+            <input
+              type="number"
+              id="inp-evento"
+              value="{{ evento_id }}"
+              min="1"
+              placeholder="Ex: 1"
+            />
+          </div>
+          <div class="input-group">
+            <label>Vagas para Liberar</label>
+            <input
+              type="number"
+              id="inp-vagas"
+              value="3"
+              min="1"
+              placeholder="Ex: 5"
+            />
+          </div>
+        </div>
+        <button
+          class="btn btn-primary btn-execute"
+          id="btn-exec"
+          onclick="executar()"
+        >
+          ▶ EXECUTAR PROCESSO PL/SQL
+        </button>
+
+        <!-- Resultado -->
+        <div id="resultado-box">
+          <div class="resultado-titulo" id="resultado-titulo"></div>
+          <p
+            id="resultado-msg"
+            style="font-size: 0.875rem; color: var(--muted); margin-top: 0.3rem"
+          ></p>
+        </div>
+      </div>
+
+      <!-- Reset -->
+      <div class="panel-section">
+        <h3>Ferramentas</h3>
+        <p
+          style="font-size: 0.8rem; color: var(--muted); margin-bottom: 0.85rem"
+        >
+          Volta <strong>todas</strong> as inscrições para WAITLIST e apaga o
+          histórico. Útil para reiniciar os testes.
+        </p>
+        <button
+          class="btn btn-danger btn-execute"
+          id="btn-reset"
+          onclick="resetar()"
+          style="width: 100%; justify-content: center"
+        >
+          ↺ RESETAR TUDO PARA WAITLIST
+        </button>
+      </div>
+    </aside>
+
+    <!-- ── Área Principal ── -->
+    <main class="main-area">
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('inscricoes', this)">
+          Inscrições
+        </div>
+        <div class="tab" onclick="switchTab('plsql', this)">Cursor PL/SQL</div>
+        <div class="tab" onclick="switchTab('historico', this)">Histórico</div>
+      </div>
+
+      <!-- Tab: Inscrições -->
+      <div class="tab-pane active" id="tab-inscricoes">
+        <div class="card" style="padding: 0; overflow: hidden">
+          <div class="table-wrap">
+            <table id="tabela-inscricoes">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Usuário</th>
+                  <th>Prioridade</th>
+                  <th>Status</th>
+                  <th>Data Inscrição</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-inscricoes">
+                {% for row in inscricoes %}
+                <tr>
+                  <td
+                    class="text-mono"
+                    style="color: var(--muted); font-size: 0.8rem"
+                  >
+                    {{ row.id }}
+                  </td>
+                  <td>
+                    <div style="font-weight: 500">{{ row.nome }}</div>
+                    <div style="font-size: 0.78rem; color: var(--muted)">
+                      {{ row.email }}
+                    </div>
+                  </td>
+                  <td>
+                    {% if row.prioridade == 3 %}
+                    <span class="badge badge-gold">Platinum</span>
+                    {% elif row.prioridade == 2 %}
+                    <span
+                      class="badge"
+                      style="
+                        background: rgba(167, 139, 250, 0.2);
+                        color: var(--vip);
+                        border: 1px solid rgba(167, 139, 250, 0.4);
+                      "
+                      >VIP</span
+                    >
+                    {% else %}
+                    <span class="badge badge-normal">Normal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.status == 'CONFIRMADO' %}
+                    <span class="badge badge-confirm">✓ Confirmado</span>
+                    {% elif row.status == 'WAITLIST' %}
+                    <span class="badge badge-wait">⏳ Waitlist</span>
+                    {% else %}
+                    <span class="badge badge-cancel">Cancelado</span>
+                    {% endif %}
+                  </td>
+                  <td
+                    class="text-mono"
+                    style="font-size: 0.8rem; color: var(--muted)"
+                  >
+                    {{ row.data_inscricao }}
+                  </td>
+                  <td>
+                    {% if row.status != 'CANCELADO' %}
+                    <button
+                      class="btn-cancel-row"
+                      onclick="cancelar({{ row.id }}, this)"
+                      title="Cancelar inscrição #{{ row.id }}"
+                    >
+                      ✕ Cancelar
+                    </button>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="6">
+                    <div class="empty">
+                      <div class="empty-icon">📭</div>
+                      Nenhuma inscrição encontrada para este evento.
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Cursor PL/SQL -->
+      <div class="tab-pane" id="tab-plsql">
+        <div class="plsql-preview">
+          <span class="cm"
+            >--
+            ================================================================</span
+          >
+          <span class="cm">-- BLOCO ANÔNIMO PL/SQL — Promoção de Waitlist</span>
+          <span class="cm"
+            >-- Cursor Explícito com OPEN / FETCH / CLOSE canônico</span
+          >
+          <span class="cm"
+            >--
+            ================================================================</span
+          >
+          <span class="kw">DECLARE</span>
+          <span class="cm"
+            >-- Cursor explícito: JOIN Inscrições × Usuários</span
+          >
+          <span class="cm"
+            >-- Ordem: PRIORIDADE DESC → Platinum > VIP > Normal</span
+          >
+          <span class="cm"
+            >-- Desempate: DATA_INSCRICAO ASC (primeiro a entrar)</span
+          >
+          <span class="kw">CURSOR</span> <span class="id">c_waitlist</span>
+          <span class="kw">IS</span>
+          <span class="kw">SELECT</span>
+          i.ID <span class="kw">AS</span> inscricao_id, i.USUARIO_ID,
+          i.DATA_INSCRICAO, u.NOME, u.PRIORIDADE,
+          <span class="kw">CASE</span> u.PRIORIDADE <span class="kw">WHEN</span>
+          <span class="num">3</span> <span class="kw">THEN</span>
+          <span class="str">'Platinum'</span> <span class="kw">WHEN</span>
+          <span class="num">2</span> <span class="kw">THEN</span>
+          <span class="str">'VIP'</span> <span class="kw">ELSE</span>
+          <span class="str">'Normal'</span>
+          <span class="kw">END AS</span> TIPO_PRIORIDADE
+          <span class="kw">FROM</span> INSCRICOES i
+          <span class="kw">JOIN</span> USUARIOS u
+          <span class="kw">ON</span> u.ID <span class="op">=</span> i.USUARIO_ID
+          <span class="kw">WHERE</span> i.EVENTO_ID
+          <span class="op">=</span> :p_evento_id
+          <span class="kw">AND</span> i.STATUS <span class="op">=</span>
+          <span class="str">'WAITLIST'</span>
+          <span class="kw">ORDER BY</span> u.PRIORIDADE
+          <span class="kw">DESC</span>, i.DATA_INSCRICAO
+          <span class="kw">ASC</span>
+          <span class="kw">FOR UPDATE OF</span> i.STATUS
+          <span class="kw">NOWAIT</span>;
+          <span class="cm">↑ bloqueio pessimista</span>
+          v_promovidos <span class="id">NUMBER</span> <span class="op">:=</span>
+          <span class="num">0</span>; v_rec <span class="id">c_waitlist</span
+          ><span class="op">%</span><span class="kw">ROWTYPE</span>;
+
+          <span class="kw">BEGIN</span>
+          <span class="kw">OPEN</span> c_waitlist;
+          <span class="cm">-- ① Abre o cursor</span>
+
+          <span class="kw">LOOP</span>
+          <span class="kw">FETCH</span> c_waitlist
+          <span class="kw">INTO</span> v_rec;
+          <span class="cm">-- ② Busca próximo</span>
+
+          <span class="kw">EXIT WHEN</span> c_waitlist<span class="op">%</span
+          >NOTFOUND <span class="kw">OR</span> v_promovidos
+          <span class="op">>=</span> :p_vagas;
+
+          <span class="cm"
+            >-- Atualiza usando posição do cursor (sem re-fetch)</span
+          >
+          <span class="kw">UPDATE</span> INSCRICOES
+          <span class="kw">SET</span> STATUS <span class="op">=</span>
+          <span class="str">'CONFIRMADO'</span>
+          <span class="kw">WHERE CURRENT OF</span> c_waitlist;
+
+          <span class="cm">-- Log rastreável por promoção</span>
+          <span class="kw">INSERT INTO</span> HISTORICO_STATUS (INSCRICAO_ID,
+          STATUS_ANTERIOR, STATUS_NOVO, MOTIVO, DATA)
+          <span class="kw">VALUES</span>
+          (v_rec.inscricao_id, <span class="str">'WAITLIST'</span>,
+          <span class="str">'CONFIRMADO'</span>,
+          <span class="str">'Promovido pela fila. Prioridade: '</span>
+          <span class="op">||</span> v_rec.TIPO_PRIORIDADE, SYSDATE);
+          v_promovidos <span class="op">:=</span> v_promovidos
+          <span class="op">+</span> <span class="num">1</span>;
+          <span class="kw">END LOOP</span>;
+
+          <span class="kw">CLOSE</span> c_waitlist;
+          <span class="cm">-- ③ Fecha o cursor</span>
+          <span class="kw">COMMIT</span>; :p_promovidos
+          <span class="op">:=</span> v_promovidos;
+
+          <span class="kw">EXCEPTION</span>
+          <span class="kw">WHEN OTHERS THEN</span>
+          <span class="kw">IF</span> c_waitlist<span class="op">%</span
+          ><span class="kw">ISOPEN THEN CLOSE</span> c_waitlist;
+          <span class="kw">END IF</span>; <span class="kw">ROLLBACK</span>;
+          <span class="kw">RAISE</span>; <span class="kw">END</span>;
+        </div>
+      </div>
+
+      <!-- Tab: Histórico -->
+      <div class="tab-pane" id="tab-historico">
+        <div class="card" style="padding: 0; overflow: hidden">
+          <div
+            style="
+              padding: 1rem 1.25rem;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <span
+              style="
+                font-family: var(--mono);
+                font-size: 0.75rem;
+                color: var(--muted);
+              "
+            >
+              HISTORICO_STATUS — Promoções realizadas
+            </span>
+          </div>
+          <div style="padding: 0 1.25rem" id="div-historico">
+            {% if historico %} {% for h in historico %}
+            <div class="log-entry">
+              <div class="log-dot"></div>
+              <div style="flex: 1">
+                <div style="font-weight: 500; font-size: 0.875rem">
+                  {{ h.nome }}
+                </div>
+                <div
+                  style="
+                    color: var(--muted);
+                    font-size: 0.8rem;
+                    margin-top: 0.15rem;
+                  "
+                >
+                  {{ h.motivo }}
+                </div>
+                <div class="log-data" style="margin-top: 0.3rem">
+                  {{ h.data }}
+                </div>
+              </div>
+              <div style="display: flex; gap: 0.4rem; flex-shrink: 0">
+                <span class="badge badge-wait" style="font-size: 0.6rem"
+                  >{{ h.status_anterior }}</span
+                >
+                <span style="color: var(--muted); font-size: 0.8rem">→</span>
+                <span class="badge badge-confirm" style="font-size: 0.6rem"
+                  >{{ h.status_novo }}</span
+                >
+              </div>
+            </div>
+            {% endfor %} {% else %}
+            <div class="empty">
+              <div class="empty-icon">📋</div>
+              Nenhuma promoção registrada ainda. Execute o processo PL/SQL para
+              começar.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  function switchTab(name, el) {
+    document
+      .querySelectorAll(".tab")
+      .forEach((t) => t.classList.remove("active"));
+    document
+      .querySelectorAll(".tab-pane")
+      .forEach((p) => p.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("tab-" + name).classList.add("active");
+  }
+
+  function prioridadeBadge(p) {
+    if (p == 3) return '<span class="badge badge-gold">Platinum</span>';
+    if (p == 2)
+      return '<span class="badge" style="background:rgba(167,139,250,0.2);color:var(--vip);border:1px solid rgba(167,139,250,0.4)">VIP</span>';
+    return '<span class="badge badge-normal">Normal</span>';
+  }
+
+  function statusBadge(s) {
+    if (s === "CONFIRMADO")
+      return '<span class="badge badge-confirm">✓ Confirmado</span>';
+    if (s === "WAITLIST")
+      return '<span class="badge badge-wait">⏳ Waitlist</span>';
+    return '<span class="badge badge-cancel">Cancelado</span>';
+  }
+
+  function atualizarTabela(inscricoes) {
+    const tbody = document.getElementById("tbody-inscricoes");
+    if (!inscricoes || !inscricoes.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="6"><div class="empty"><div class="empty-icon">📭</div>Nenhuma inscrição.</div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = inscricoes
+      .map(
+        (r) => `
+        <tr>
+            <td class="text-mono" style="color:var(--muted);font-size:0.8rem">${r.id}</td>
+            <td>
+                <div style="font-weight:500">${r.nome}</div>
+                <div style="font-size:0.78rem;color:var(--muted)">${r.email}</div>
+            </td>
+            <td>${prioridadeBadge(r.prioridade)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td class="text-mono" style="font-size:0.8rem;color:var(--muted)">${r.data_inscricao}</td>
+            <td>${r.status !== "CANCELADO" ? `<button class="btn-cancel-row" onclick="cancelar(${r.id}, this)">✕ Cancelar</button>` : ""}</td>
+        </tr>
+    `,
+      )
+      .join("");
+
+    // Atualiza contadores
+    const w = inscricoes.filter((r) => r.status === "WAITLIST").length;
+    const c = inscricoes.filter((r) => r.status === "CONFIRMADO").length;
+    document.getElementById("cnt-waitlist").textContent = w;
+    document.getElementById("cnt-confirm").textContent = c;
+  }
+
+  function atualizarHistorico(historico) {
+    const div = document.getElementById("div-historico");
+    if (!historico || !historico.length) {
+      div.innerHTML =
+        '<div class="empty"><div class="empty-icon">📋</div>Nenhuma promoção registrada.</div>';
+      return;
+    }
+    div.innerHTML = historico
+      .map(
+        (h) => `
+        <div class="log-entry">
+            <div class="log-dot"></div>
+            <div style="flex:1">
+                <div style="font-weight:500;font-size:0.875rem">${h.nome}</div>
+                <div style="color:var(--muted);font-size:0.8rem;margin-top:0.15rem">${h.motivo}</div>
+                <div class="log-data" style="margin-top:0.3rem">${h.data}</div>
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-shrink:0;align-items:center">
+                <span class="badge badge-wait" style="font-size:0.6rem">${h.status_anterior}</span>
+                <span style="color:var(--muted);font-size:0.8rem">→</span>
+                <span class="badge badge-confirm" style="font-size:0.6rem">${h.status_novo}</span>
+            </div>
+        </div>
+    `,
+      )
+      .join("");
+  }
+
+  async function executar() {
+    const btn = document.getElementById("btn-exec");
+    const eventoId = parseInt(document.getElementById("inp-evento").value);
+    const vagas = parseInt(document.getElementById("inp-vagas").value);
+
+    if (!eventoId || !vagas || vagas < 1) {
+      showToast("Preencha os campos corretamente.", "error");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Executando PL/SQL...';
+
+    try {
+      const resp = await fetch("/api/executar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ evento_id: eventoId, vagas }),
+      });
+
+      const data = await resp.json();
+
+      const box = document.getElementById("resultado-box");
+      const titulo = document.getElementById("resultado-titulo");
+      const msg = document.getElementById("resultado-msg");
+
+      box.classList.add("show");
+
+      if (data.sucesso) {
+        titulo.textContent = `✓ ${data.promovidos} inscrição(ões) promovida(s)`;
+        titulo.className = "resultado-titulo success";
+        msg.textContent = data.mensagem;
+        showToast(data.mensagem, "success");
+        atualizarTabela(data.inscricoes);
+        atualizarHistorico(data.historico);
+      } else {
+        titulo.textContent = "✗ Erro na execução";
+        titulo.className = "resultado-titulo error";
+        msg.textContent = data.mensagem;
+        showToast(data.mensagem, "error");
+      }
+    } catch (err) {
+      showToast("Falha na requisição: " + err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "▶ EXECUTAR PROCESSO PL/SQL";
+    }
+  }
+
+  async function resetar() {
+    if (
+      !confirm(
+        "Tem certeza? Isso vai resetar TODAS as inscrições para WAITLIST e apagar o histórico.",
+      )
+    )
+      return;
+
+    const btn = document.getElementById("btn-reset");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Resetando...';
+
+    const eventoId = parseInt(document.getElementById("inp-evento").value) || 1;
+    try {
+      const resp = await fetch("/api/resetar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ evento_id: eventoId }),
+      });
+      const data = await resp.json();
+
+      const box = document.getElementById("resultado-box");
+      const titulo = document.getElementById("resultado-titulo");
+      const msg = document.getElementById("resultado-msg");
+      box.classList.add("show");
+
+      if (data.sucesso) {
+        titulo.textContent = "↺ Reset concluído";
+        titulo.className = "resultado-titulo success";
+        msg.textContent = data.mensagem;
+        showToast(data.mensagem, "success");
+        atualizarTabela(data.inscricoes);
+        atualizarHistorico(data.historico);
+      } else {
+        titulo.textContent = "✗ Erro no reset";
+        titulo.className = "resultado-titulo error";
+        msg.textContent = data.mensagem;
+        showToast(data.mensagem, "error");
+      }
+    } catch (err) {
+      showToast("Falha na requisição: " + err.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "↺ RESETAR TUDO PARA WAITLIST";
+    }
+  }
+
+  async function cancelar(inscricaoId, btnEl) {
+    if (!confirm(`Cancelar a inscrição #${inscricaoId}?`)) return;
+
+    btnEl.disabled = true;
+    btnEl.textContent = "...";
+
+    const eventoId = parseInt(document.getElementById("inp-evento").value) || 1;
+    try {
+      const resp = await fetch("/api/cancelar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          inscricao_id: inscricaoId,
+          evento_id: eventoId,
+        }),
+      });
+      const data = await resp.json();
+
+      if (data.sucesso) {
+        showToast(data.mensagem, "success");
+        atualizarTabela(data.inscricoes);
+        atualizarHistorico(data.historico);
+        // Atualiza contadores
+        const w = data.inscricoes.filter((r) => r.status === "WAITLIST").length;
+        const c = data.inscricoes.filter(
+          (r) => r.status === "CONFIRMADO",
+        ).length;
+        document.getElementById("cnt-waitlist").textContent = w;
+        document.getElementById("cnt-confirm").textContent = c;
+      } else {
+        showToast(data.mensagem, "error");
+        btnEl.disabled = false;
+        btnEl.textContent = "✕ Cancelar";
+      }
+    } catch (err) {
+      showToast("Falha: " + err.message, "error");
+      btnEl.disabled = false;
+      btnEl.textContent = "✕ Cancelar";
+    }
+  }
+
+  // Atalho de teclado
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") executar();
+  });
+</script>
+{% endblock %}
